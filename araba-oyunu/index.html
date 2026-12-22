@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Son Çıkış</title>
+<meta name="claude:search" content="Telefonda dokunarak oynanan üç boyutlu bir araba oyunu. Oyuncu sarı bir hiper arabayla, arkasından çöken bir şehirde yarıkların, devrilen kulenin ve patlayan su borularının arasından sürüp tünele yetişmeye çalışır. Islak yol yansımaları, dört ayrı hava ve ışık, nitro ve fren düğmeleri var. Kaçış ve yarış oyunu, Three.js ile yapılmış, dili Türkçe.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Son Çıkış">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="load">
+<canvas id="c" aria-label="Oyun sahnesi"></canvas>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-exit" viewBox="0 0 48 48"><path d="M10 40V26q0-8 8-8h12V8l14 14-14 14V26H19q-1 0-1 1v13z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.500z"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13 1c1 5-6 7-6 13a6 6 0 0 0 5 6c-2-3 0-6 2-8 0 3 3 4 2 8a6.500 6.500 0 0 0 4-6c0-6-6-7-7-13z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.700 7.300.9-5.400 5 1.400 7.200L12 18l-6.400 3.600L7 14.400l-5.400-5 7.300-.9z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M11 3v6h11v6H11v6L1.500 12z"/></symbol>
+</svg>
+
+<div id="hud" aria-hidden="true">
+  <div id="goal"><b>KÖRFEZ TÜNELİ</b><span id="dist">3400 m</span></div>
+  <div id="score">0</div>
+  <button id="pause" aria-label="Duraklat"><svg><use href="#i-pause"/></svg></button>
+  <div id="line"><i id="red"></i><div id="ticks"></div><i id="me"></i></div>
+  <div id="gap"><span>Çöküş</span> <b id="gapn">90 m</b></div>
+  <canvas id="map" width="112" height="300"></canvas>
+  <div id="msg"><span id="msgt"></span><b id="msga"></b></div>
+  <div id="toast"></div>
+  <div id="speed"><div id="rpm"><i id="rpmf"></i></div><b id="kmh">0</b><span id="unit">km/sa</span><i id="gear">1</i></div>
+  <button id="brake" aria-label="Fren">Fren</button>
+  <button id="nitro" aria-label="Nitro"><svg id="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle id="nk" cx="50" cy="50" r="45" pathLength="100"/></svg><svg class="ic"><use href="#i-flame"/></svg><span>Nitro</span></button>
+  <div id="stick"><i></i></div>
+</div>
+
+<section id="title" class="screen">
+  <h1 id="logo"><svg aria-hidden="true"><use href="#i-exit"/></svg><span>Son<br>Çıkış</span></h1>
+  <p id="lead">Şehir arkandan çöküyor. Tünel kapanmadan yetiş.</p>
+  <div id="menu">
+    <div id="stages" role="radiogroup" aria-label="Bölüm"></div>
+    <button id="go" class="big"><span>Başla</span><svg aria-hidden="true"><use href="#i-exit"/></svg></button>
+    <div id="opts">
+      <button id="o-snd" aria-pressed="true"><small>Ses</small><b>Açık</b></button>
+      <button id="o-ctl"><small>Direksiyon</small><b>Kaydır</b></button>
+      <button id="o-q"><small>Kalite</small><b>Otomatik</b></button>
+    </div>
+    <p id="note">Gaz otomatik. Parmağını sağa sola kaydırarak sür.</p>
+  </div>
+</section>
+
+<section id="paused" class="screen card" role="dialog" aria-label="Duraklatıldı">
+  <div class="box"><h2>Mola</h2><p id="p-info"></p>
+    <button class="big" id="p-go">Devam et</button><button id="p-cp">Kontrol noktasına dön</button><button id="p-re">Baştan başla</button>
+    <div class="two"><button id="p-snd">Ses açık</button><button id="p-home">Ana ekran</button></div></div>
+</section>
+
+<section id="failed" class="screen card" role="dialog" aria-label="Kaza">
+  <div class="box"><h2 id="f-why">Çöküşe yakalandın</h2><p id="f-info"></p>
+    <button class="big" id="f-go">Kontrol noktasından devam</button><div class="two"><button id="f-re">Baştan başla</button><button id="f-home">Ana ekran</button></div></div>
+</section>
+
+<section id="result" class="screen card" role="dialog" aria-label="Sonuç">
+  <div class="box"><p id="r-stage"></p><h2>Tünele ulaştın</h2>
+    <div id="r-stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div>
+    <dl id="r-main"><div><dt>Süre</dt><dd id="r-time"></dd></div><div><dt>Puan</dt><dd id="r-score"></dd></div></dl>
+    <dl id="r-rows"></dl>
+    <button class="big" id="r-next">Sıradaki bölüm</button><div class="two"><button id="r-re">Tekrar oyna</button><button id="r-home">Ana ekran</button></div></div>
+</section>
+
+<section id="load" class="screen">
+  <h1 class="logo2"><svg aria-hidden="true"><use href="#i-exit"/></svg><span>Son<br>Çıkış</span></h1>
+  <div id="bar"><i></i></div><p id="loadt">Şehir kuruluyor</p>
+</section>
+<noscript><p style="position:fixed;inset:40% 20px auto;color:#fff;text-align:center">Oyun için JavaScript açık olmalı.</p></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
