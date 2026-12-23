@@ -81,6 +81,7 @@ export function tyre(G, rim = RR) {
 export function brake(G, rear = false) { // disk + kaliper (kampana göbeği); jant arkasında
   const r = rear ? 0.152 : 0.165; lathe(G, F0, [[0.078, -0.062], [0.080, -0.066, 1], [r, -0.066, 1], [r, -0.076, 1], [0.09, -0.076], [0.088, -0.13]], 60, { mat: M.disc, bone: 0 }, { flip: true });
   lathe(G, F0, [[0.0, -0.052], [0.070, -0.054], [0.078, -0.062]], 40, { mat: M.disc, bone: 0 }, { flip: true });
+  const sh = [[0, -0.100], [0.105, -0.100], [0.135, -0.0865], [0.150, -0.0865], [0.205, -0.0865], [0.208, -0.0885]]; lathe(G, F0, sh, 48, { mat: M.under, bone: 0 }, { flip: true }); lathe(G, F0, sh.map((p) => [p[0], p[1] - 0.003]), 48, { mat: M.under, bone: 0 }); // fren sacı: kolların arasından karşı taraf görünmesin
 }
 export function caliper(G, rear, bone, C) { // dönmez: gövde koordinatında (C merkez)
   const a = rear ? 25 : -8, F = frame(C, [Math.cos(a * DEG), Math.sin(a * DEG), 0], [-Math.sin(a * DEG), Math.cos(a * DEG), 0]), o = { mat: M.caliper, bone }, s = rear ? 1 : 1, x = 0.128;

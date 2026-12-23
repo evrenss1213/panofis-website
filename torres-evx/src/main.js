@@ -49,7 +49,15 @@ async function start() {
   const still = () => { const d = Math.min(3, devicePixelRatio || 1), m = 5.2e6; return Math.min(d, Math.sqrt(m / (W * H))); }; new ResizeObserver(() => { S.lay = true; }).observe(stage); new ResizeObserver(() => { S.lay = true; }).observe($('#dock'));
 
   // --- akıcılık: kare süresi uzarsa hareketli çözünürlük düşer
-  let acc = 0, nf = 0, good = 0; const perf = (ms) => { if (ms > 120) return; acc += ms; if (++nf < 24) return; const a = acc / nf; acc = nf = 0; if (a > 21 && S.mov > 0.85) { S.mov = Math.max(0.8, S.mov * (a > 32 ? 0.75 : 0.87)); good = -6; E.size(W, H, still(), S.mov); } else if (a < 17.6 && S.mov < S.cap) { if (++good > 5) { good = 0; S.mov = Math.min(S.cap, S.mov * 1.12); E.size(W, H, still(), S.mov); } } else good = Math.min(good, 0); };
+  let acc = 0, nf = 0, good = 0, up = 0, lim = 9, age = 0, slow = false; const res = (m) => { S.mov = m; E.size(W, H, still(), m); };
+  // hareket halindeki çözünürlük: 60 kare tutmazsa düşer, tutarsa yavaşça artar. Artış fazla gelirse eskisine döner ve uzun süre zorlamaz.
+  // En düşükte bile 30 karede kalıyorsa telefon düşük güç modundadır: netliği geri verip 30 kareyi kabul eder.
+  const perf = (ms) => {
+    if (ms > 120) return; acc += ms; if (++nf < 24) return; const a = acc / nf; acc = nf = 0; if (++age > 150) { age = 0; lim = 9; }
+    if (a > (slow ? 40 : 21)) { good = 0; if (up) { lim = S.mov; age = 0; res(up); up = 0; } else if (S.mov > 0.85) res(Math.max(0.8, S.mov * (a > 32 ? 0.72 : 0.88))); else if (!slow && Math.abs(a - 33.3) < 3) { slow = true; res(Math.min(S.cap, 1.5)); } }
+    else if (a < (slow ? 30 : 17.6)) { up = 0; if (slow && a < 20) slow = false; const n = Math.min(S.cap, S.mov * 1.1); if (n > S.mov + 0.01 && n < lim && ++good > 5) { good = 0; up = S.mov; res(n); } }
+    else good = up = 0;
+  };
   let last = 0, calm = 0, tick = 0;
   function frame(t) {
     requestAnimationFrame(frame); const ms = t - last; last = t; if (document.hidden || S.shot) return; if (ui.tab === 'teknik' && !wide() && !view.busy && calm > 3) return; const dt = clamp(ms / 1000, 0.001, 0.05); if (S.lay) layout();
