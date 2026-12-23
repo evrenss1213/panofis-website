@@ -34,9 +34,9 @@ export class Engine {
     const GB = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
     this.mk = (G0) => { this.mat = { car: M(FS_CAR), cab: M(FS_CAR, { CABIN: 1 }), glass: M(FS_GLASS, { G0 }, GB), carR: M(FS_CAR, { REFL: 1 }), glassR: M(FS_GLASS, { G0, REFL: 1 }, { ...GB }) }; };
     // arka plan ve zemin
-    const B = this.UB = { ...['cam', 'eW0', 'eW1', 'eW2', 'eCeil', 'eBar', 'eBar2', 'eFloor', 'eSky', 'tFloor', 'fBox', 'fTop', 'eLit', 'eSun', 'eSunC', 'uTime', 'uBg'].reduce((o, k) => ((o[k] = U[k]), o), {}), uIVP: { value: new THREE.Matrix4() }, tRef: { value: null }, uRef: { value: V4(1, 1, 0.55, 0) }, uHead: { value: V4() }, uSeed: { value: 0 }, uTurn: { value: V4() } };
+    const B = this.UB = { ...['cam', 'eW0', 'eW1', 'eW2', 'eCeil', 'eBar', 'eBar2', 'eFloor', 'eSky', 'tFloor', 'fBox', 'fTop', 'eLit', 'eSun', 'eSunC', 'uTime', 'uBg'].reduce((o, k) => ((o[k] = U[k]), o), {}), uIVP: { value: new THREE.Matrix4() }, tRef: { value: null }, uRef: { value: V4(1, 1, 0.55, 0) }, uRw: { value: V4(0, 0, 1, 1) }, uHead: { value: V4() }, uSeed: { value: 0 }, uTurn: { value: V4() } };
     this.bg = new THREE.RawShaderMaterial({ ...GL3, vertexShader: QVS, depthTest: false, depthWrite: false, uniforms: B, fragmentShader: COMMON + ENV + `
-      in vec2 vUv; layout(location = 0) out vec4 o; uniform mat4 uIVP; uniform vec3 cam; uniform sampler2D tRef; uniform vec4 uRef, uHead, uTurn; uniform float uSeed, uTime, uBg;
+      in vec2 vUv; layout(location = 0) out vec4 o; uniform mat4 uIVP; uniform vec3 cam; uniform sampler2D tRef; uniform vec4 uRef, uRw, uHead, uTurn; uniform float uSeed, uTime, uBg;
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y); }
       vec3 beam(vec2 q){ vec3 c = vec3(0.); for(int s=0;s<2;s++){ float zs = s == 0 ? 1. : -1.; vec2 v = q - vec2(.20, .70*zs); float r = length(v), az = atan(v.y, -v.x), on = smoothstep(.40, -.60, v.x); // kısa far havuzu: lambanın önünde yumuşakça başlar
             float k = exp(-az*az*3.2)*smoothstep(.25, 1.7, r)*exp(-max(0., r - 1.6)*.42)*on; c += vec3(1., .97, .92)*k*uHead.x*1.5; c += vec3(.9, .95, 1.)*uHead.y*.20*exp(-r*r*1.4)*on;
@@ -49,7 +49,7 @@ export class Engine {
           f += eFloor*beam(q); float cv = -d.y, F = .055 + .80*pow(1. - cv, 5.); vec3 rd = vec3(d.x, -d.y, d.z); vec3 er = env(vec3(q.x, 0., q.y), rd, .34);
           // ışının arabaya ulaşma yolu: yansıma bulanıklığı buna göre büyür
           vec2 id = 1./(abs(rd.xz) + 1e-4)*sign(rd.xz + 1e-6), lo = (vec2(.05, -.92) - q)*id, hi = (vec2(4.66, .92) - q)*id; vec2 mn = min(lo, hi), mx = max(lo, hi); float ta = max(max(mn.x, mn.y), 0.), tb = min(mx.x, mx.y); float path = tb > ta ? ta : 1.2; float hgt = path*rd.y; float rad = (.0025 + .022*min(1.4, hgt + .15*path))*uRef.w;
-          vec4 rf = vec4(0.); float ph = h21(gl_FragCoord.xy + uSeed*17.3)*6.2832; float wS = 0.; for(int i=0;i<10;i++){ float k = (float(i) + .5)/10., an = ph + float(i)*2.39996, r = sqrt(k)*rad; vec2 ofs = vec2(cos(an), sin(an)*1.6)*r*vec2(uRef.y, 1.); float w = 1. - k*.6; rf += textureLod(tRef, vUv + ofs, clamp(log2(rad*uRef.x*.55), 0., 5.))*w; wS += w; } rf /= wS;
+          vec4 rf = vec4(0.); float ph = h21(gl_FragCoord.xy + uSeed*17.3)*6.2832; float wS = 0.; vec2 ru = vUv*uRw.zw + uRw.xy; for(int i=0;i<10;i++){ float k = (float(i) + .5)/10., an = ph + float(i)*2.39996, r = sqrt(k)*rad; vec2 ofs = vec2(cos(an), sin(an)*1.6)*r*vec2(uRef.y, 1.); float w = 1. - k*.6; rf += textureLod(tRef, ru + ofs, clamp(log2(rad*uRef.x*.55), 0., 5.))*w; wS += w; } rf /= wS;
           vec3 rc = rf.rgb + er*(1. - sat(rf.a)); f = f*(1. - F*.6) + rc*F*uRef.z*(1. - n*.10); c = mix(f, c, smoothstep(5.0, 13., dist)); }
         o = vec4(c*uBg, 1.); }` });
     // son işlem
@@ -88,8 +88,8 @@ export class Engine {
   draw(rt, jx = 0, jy = 0) {
     const { U, UB, cam, r } = this, W = rt.width, H = rt.height; cam.updateMatrixWorld(); cam.updateProjectionMatrix(); const P = cam.projectionMatrix.clone(); P.elements[8] += 2 * jx / W; P.elements[9] += 2 * jy / H; const V = cam.matrixWorldInverse; U.uP.value.copy(P); U.cam.value.copy(cam.position);
     const ref = this.UB.uRef.value.z > 0 && cam.position.y > 0.01 && !this.inside; UB.tRef.value = this.rtR.texture;
-    if (ref) { U.uV.value.copy(V).multiply(new THREE.Matrix4().makeScale(1, -1, 1)); U.cam.value.y *= -1; U.uFlip.value = -1; this.vis(true, false); r.setRenderTarget(this.rtR); r.clear(true, true, false); r.render(this.sc, cam); U.cam.value.copy(cam.position); }
-    U.uV.value.copy(V); U.uFlip.value = 1; UB.uIVP.value.copy(P).multiply(V).invert(); UB.uRef.value.x = this.rtR.width; UB.uRef.value.y = H / W; UB.uRef.value.w = ref ? this.tk || 1 : 0; this.vis(false, this.inside);
+    if (ref && !this.keep) { U.uV.value.copy(V).multiply(new THREE.Matrix4().makeScale(1, -1, 1)); U.cam.value.y *= -1; U.uFlip.value = -1; this.vis(true, false); r.setRenderTarget(this.rtR); r.clear(true, true, false); r.render(this.sc, cam); U.cam.value.copy(cam.position); }
+    U.uV.value.copy(V); U.uFlip.value = 1; UB.uIVP.value.copy(P).multiply(V).invert(); UB.uRef.value.x = this.rtR.width; UB.uRef.value.y = this.keep || H / W; UB.uRef.value.w = ref ? 1 : 0; this.vis(false, this.inside);
     r.setRenderTarget(rt); r.clear(true, true, false); this.q.material = this.bg; r.render(this.qs, this.qc); r.render(this.sc, cam);
   }
   bloom(src) { let s = src.texture, w = src.width, h = src.height; this.levels(w, h); for (let i = 0; i < this.L; i++) { this.uD.t.value = s; this.uD.px.value.set(1 / w, 1 / h); this.uD.first.value = i ? 0 : 1; this.pass(this.pD, this.dn[i]); s = this.dn[i].texture; w = this.dn[i].width; h = this.dn[i].height; } for (let i = this.L - 2; i >= 0; i--) { this.uU.t.value = s; this.uU.t2.value = this.dn[i].texture; this.uU.px.value.set(1 / w, 1 / h); this.pass(this.pU, this.up[i]); s = this.up[i].texture; w = this.up[i].width; h = this.up[i].height; } return s; }
@@ -98,13 +98,14 @@ export class Engine {
   async photo(W, H, pose, N, onp) {
     const { cam, r, uC: c } = this, T = 960, M = 48, S = T + 2 * M, out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d'), k = 4; const half = { type: THREE.HalfFloatType, generateMipmaps: false }, a = new THREE.WebGLRenderTarget(S, S, { ...half, depthBuffer: true }), b = new THREE.WebGLRenderTarget(S, S, { ...half, depthBuffer: false }), o = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false }), l = new THREE.WebGLRenderTarget(W / k, H / k, { ...half, depthBuffer: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), R = [this.rtR.width, this.rtR.height], wait = () => new Promise((q) => setTimeout(q));
     try {
-      const hf = Math.tan(pose.f / 2) * this.cw / this.ch; cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 2 * Math.atan(hf * H / W) * 180 / Math.PI; this.tk = 1; this.draw(l); const bl = this.bloom(l), tiles = []; for (let y = 0; y < H; y += T) for (let q = 0; q < W; q += T) tiles.push([q, y]); this.rtR.setSize(S / 2, S / 2); this.tk = H / S; const buf = new Uint8Array(T * T * 4); let d = 0; c.b.value = bl; c.expo.value = this.expo * (this.expoK || 1); c.asp.value = W / H;
+      const hf = Math.tan(pose.f / 2) * this.cw / this.ch; cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 2 * Math.atan(hf * H / W) * 180 / Math.PI; this.rtR.setSize(W / 2, H / 2); this.draw(l); const bl = this.bloom(l), tiles = []; this.keep = H / W; // yer yansıması bütün kare için bir kez çizilir, karo sınırları belli olmaz
+      for (let y = 0; y < H; y += T) for (let q = 0; q < W; q += T) tiles.push([q, y]); const buf = new Uint8Array(T * T * 4); let d = 0; c.b.value = bl; c.expo.value = this.expo * (this.expoK || 1); c.asp.value = W / H;
       for (const [q, y] of tiles) {
-        cam.setViewOffset(W, H, q - M, y - M, S, S); c.bu.value.set((q - M) / W, (H - y + M - S) / H, S / W, S / H);
+        cam.setViewOffset(W, H, q - M, y - M, S, S); c.bu.value.set((q - M) / W, (H - y + M - S) / H, S / W, S / H); this.UB.uRw.value.copy(c.bu.value);
         for (let i = 0; i < N; i++) { const [jx, jy] = HALT[i]; this.UB.uSeed.value = i + 1; this.draw(a, jx, jy); c.t.value = a.texture; c.w.value = 1 / (i + 1); this.pass(this.pC, b); if (i % 3 === 2) { onp((d + (i + 1) / N) / tiles.length); await wait(); } }
         this.uB.t.value = b.texture; this.uB.k.value = 1; this.pass(this.pB, o); r.readRenderTargetPixels(o, M, M, T, T, buf); const im = x.createImageData(T, T); for (let j = 0; j < T; j++) im.data.set(buf.subarray((T - 1 - j) * T * 4, (T - j) * T * 4), j * T * 4); for (let j = 3; j < im.data.length; j += 4) im.data[j] = 255; x.putImageData(im, q, y); onp(++d / tiles.length); await wait();
       }
-    } finally { this.tk = 0; c.bu.value.set(0, 0, 1, 1); this.rtR.setSize(...R); for (const t of [a, b, o, l]) t.dispose(); r.setRenderTarget(null); this.n = 0; }
+    } finally { this.keep = 0; c.bu.value.set(0, 0, 1, 1); this.UB.uRw.value.set(0, 0, 1, 1); this.rtR.setSize(...R); for (const t of [a, b, o, l]) t.dispose(); r.setRenderTarget(null); this.n = 0; }
     return out;
   }
   // hareketli kare: doğrudan ekrana
