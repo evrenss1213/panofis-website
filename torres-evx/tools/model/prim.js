@@ -21,11 +21,12 @@ export function box(G, F, hx, hy, hz, r, o, { tx = 1, tz = 1, skip = '' } = {}) 
   return b;
 }
 // Plaka: 2B çokgen (saat yönünün tersi olsun diye düzeltilir), F.z yönünde d0..d1 arası, üst kenar pahı r. holes: iç delikler
-export function plate(G, F, poly, d0, d1, r, o, { holes = [], h = 1, hb = 1, back = false, curveZ = null, uvS = 1, sides = true, matS, dome = null } = {}) {
+export function plate(G, F, poly, d0, d1, r, o, { holes = [], h = 1, hb = 1, back = false, curveZ = null, uvS = 1, sides = true, matS, dome = null, cap = true } = {}) {
+  if (h === 1) { const X = poly.map((p) => p[0]), Y = poly.map((p) => p[1]); h = hb = 0.25 * Math.max(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)); } // ölçü verilmediyse plakanın boyuna göre
   const fix = (l, s) => (area2(l) * s < 0 ? l.slice().reverse() : l), O = fix(poly, 1), Hs = holes.map((l) => fix(l, -1)), cz = curveZ || (() => 0), eps = 1.2e-3;
   const nz = (x, y, e = 0) => { if (!curveZ && !dome) return [0, 0, 1]; const f = (a, b) => cz(a, b) + (dome ? dome(a, b) : 0); return v3.norm([-(f(x + eps, y) - f(x - eps, y)) / (2 * eps), -(f(x, y + eps) - f(x, y - eps)) / (2 * eps), 1]); };
   const top = [O, ...Hs].map((l) => (r > 0 ? inset(l, l === O ? r : -r) : l)); // iç kenar
-  const pred = (x, y) => inside(top[0], x, y) && !top.slice(1).some((q) => inside(q, x, y)), m = mesh2d(top.map((p) => ({ p })), pred, h, hb), b = G.n;
+  const pred = (x, y) => inside(top[0], x, y) && !top.slice(1).some((q) => inside(q, x, y)), m = cap ? mesh2d(top.map((p) => ({ p })), pred, h, hb) : { uv: [], tri: [] }, b = G.n;
   for (let i = 0; i < m.uv.length; i += 2) { const x = m.uv[i], y = m.uv[i + 1], n = nz(x, y); G.vert(fr(F, x, y, d1 + cz(x, y) + (dome ? dome(x, y) : 0)), fd(F, ...n), x * uvS, y * uvS, o, o.ao ?? 1); }
   for (let i = 0; i < m.tri.length; i += 3) G.tri(b + m.tri[i], b + m.tri[i + 1], b + m.tri[i + 2], o.mat);
   if (back) { const c = G.n; for (let i = 0; i < m.uv.length; i += 2) G.vert(fr(F, m.uv[i], m.uv[i + 1], d0 + cz(m.uv[i], m.uv[i + 1])), fd(F, 0, 0, -1), m.uv[i] * uvS, m.uv[i + 1] * uvS, o, o.ao ?? 1); for (let i = 0; i < m.tri.length; i += 3) G.tri(c + m.tri[i], c + m.tri[i + 2], c + m.tri[i + 1], o.mat); }
@@ -70,8 +71,9 @@ export function text(G, F, str, hgt, o, { w = 0.17, d = 0.0015, skew = 0, gap = 
       const closed = Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]) < 1e-6, p = closed ? s.slice(0, -1) : s, n = p.length, A = [], B = [];
       for (let i = 0; i < n; i++) { const a = p[(i + n - 1) % n], b = p[(i + 1) % n], e = p[i]; let u = [e[0] - a[0], e[1] - a[1]], v = [b[0] - e[0], b[1] - e[1]]; if (!closed && i === 0) u = v; if (!closed && i === n - 1) v = u; const lu = Math.hypot(...u), lv = Math.hypot(...v), nu = [-u[1] / lu, u[0] / lu], nv = [-v[1] / lv, v[0] / lv], m = [nu[0] + nv[0], nu[1] + nv[1]], q = k * 2 / Math.max(0.35, m[0] * m[0] + m[1] * m[1]), m2 = [m[0] * q, m[1] * q], cl = (y) => k + clamp(y, 0, 1) * (1 - w); A.push([e[0] + m2[0], cl(e[1]) + m2[1]]); B.push([e[0] - m2[0], cl(e[1]) - m2[1]]); }
       const map = ([x, y]) => [x0 + (x * sx + y * skew) * hgt, (y - 0.5) * hgt];
-      if (closed) plate(G, F, A.map(map).length && Math.abs(area2(A)) > Math.abs(area2(B)) ? A.map(map) : B.map(map), 0, d, r, o, { holes: [Math.abs(area2(A)) > Math.abs(area2(B)) ? B.map(map) : A.map(map)] });
-      else plate(G, F, [...A, ...B.reverse()].map(map), 0, d, r, o);
+      // üst yüz: çizgi ince olduğundan ağ yerine iki kenar arasında dörtgen şerit
+      for (let i = 0; i < (closed ? n : n - 1); i++) { const j = (i + 1) % n; let q = [A[i], A[j], B[j], B[i]].map(map); if (area2(q) < 0) q = q.reverse(); const v = G.n; for (const [x, y] of q) G.vert(fr(F, x, y, d), fd(F, 0, 0, 1), x, y, o, o.ao ?? 1); G.tri(v, v + 1, v + 2, o.mat); G.tri(v, v + 2, v + 3, o.mat); }
+      if (closed) { const [P, H] = Math.abs(area2(A)) > Math.abs(area2(B)) ? [A, B] : [B, A]; plate(G, F, P.map(map), 0, d, 0, o, { holes: [H.map(map)], cap: false }); } else plate(G, F, [...A, ...B.slice().reverse()].map(map), 0, d, 0, o, { cap: false });
     }
     x0 += (cw + gap) * hgt * sx;
   }

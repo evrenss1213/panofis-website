@@ -27,7 +27,7 @@ export const canvasTex = (c, mip = true) => { const t = new THREE.CanvasTexture(
 // Düğme simgeleri: 8 sütunlu atlas, beyaz çizim
 export const ICONS = ['blank', 'power', 'hazard', 'auto', 'ac', 'defF', 'defR', 'heatL', 'heatR', 'recirc', 'fanUp', 'fanDn', 'tempL', 'fan', 'tempR', 'gears', 'hold', 'epb', 'mode', 'volume', 'mute', 'src', 'call', 'voice', 'cruise', 'lane', 'set', 'res', 'arrU', 'arrD', 'win', 'winlock', 'lock', 'unlock', 'mirL', 'mirFold', 'gate', 'usb', 'wifi', 'airbag', 'lightstalk', 'wipstalk', 'seatpos', 'camera', 'dome', 'sos', 'roofbtn', 'ok', 'plateF', 'sill', 'charge', 'vent'];
 const SANS = '"Archivo", "Helvetica Neue", Arial, sans-serif';
-export function iconAtlas(temp = ['22.0', '21.5']) {
+export function iconAtlas(temp = ['22,0', '21,5']) {
   const S = 128, c = cv(S * 8, S * 8), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
   const txt = (s, z = 40, w = 600, sx = 1) => { x.save(); x.scale(sx, 1); x.font = `${w} ${z}px ${SANS}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 0, 2); x.restore(); }, L = (...p) => { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.stroke(); }, A = (a, b, r, s = 0, e = 6.2832) => { x.beginPath(); x.arc(a, b, r, s, e); x.stroke(); }, F = (...p) => { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.closePath(); x.fill(); };
   const wave = (a, b, h = 28) => { x.beginPath(); for (let i = 0; i <= 12; i++) { const t = i / 12, y = b + h * (t - 0.5), X = a + Math.sin(t * 6.283) * 5; i ? x.lineTo(X, y) : x.moveTo(X, y); } x.stroke(); };

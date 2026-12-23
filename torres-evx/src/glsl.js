@@ -17,11 +17,12 @@ uniform vec4 eSky;               // x: gökyüzü modu, y: akış (sürüş) hı
 uniform sampler2D tFloor; uniform vec4 fBox; uniform vec4 fTop; uniform vec4 eLit; // zemin ışık haritası; eLit: tavan, duvar, açık oranı, -
 uniform vec3 eSun, eSunC;
 const vec3 CE = vec3(2.3, 3.6, 0.);
-vec2 floorLit(vec2 p){ vec2 u = (vec2(p.x, abs(p.y)) - fBox.xy)/fBox.zw; vec4 t = texture(tFloor, clamp(u, .002, .998)); vec2 e = vec2(min(u.x, 1. - u.x), 1. - u.y); float k = smoothstep(0., .12, min(e.x, e.y)); vec2 c = mix(t.xy, t.zw, eLit.z); return mix(vec2(.92, .97), c, k); }
-vec3 floorCol(vec2 p, float dist){ vec2 l = floorLit(p); l *= l*(2.2 - 1.2*l)*.5 + .5; float far = exp(-dot(p - vec2(2.3, 0.), p - vec2(2.3, 0.))*.010); return eFloor*(l.x*eLit.x*mix(.55, 1., far) + l.y*eLit.y); }
+vec2 floorLit(vec2 p){ vec2 u = (vec2(p.x, abs(p.y)) - fBox.xy)/fBox.zw; vec4 t = texture(tFloor, clamp(u, .003, .997)); float k = smoothstep(0., .16, min(min(u.x, 1. - u.x), 1. - u.y)); vec2 c = mix(vec2(1.), mix(t.xy, t.zw, eLit.z), k); // araba yoksa 1
+  vec2 q = (p - CE.xz)/vec2(7.5, 5.25); float f = 1./(1. + dot(q, q)); f *= f*f; return vec2(c.x*f, c.y*(1. - .308*f)); }
+vec3 floorCol(vec2 p, float dist){ vec2 l = floorLit(p); return eFloor*(l.x*eLit.x + l.y*eLit.y); }
 vec3 wall(vec3 d, float r){ float y = d.y; vec3 c = mix(eW1, eW2, smoothstep(0. - r*.5, .75 + r*.3, y)); return mix(eW0, c, smoothstep(-.10 - r*.6, .06 + r*.6, y)); }
 vec3 env(vec3 o, vec3 d, float r){
-  vec3 c = wall(d, r); float s = .012 + r*r*1.5;
+  vec3 c = wall(d, r); float s = .022 + r*r*1.5;
   if(d.y > .015){ // tavan: üç bölmeli büyük yumuşak ışık + iki ince çizgi
     float t = (CE.y - o.y)/d.y; vec2 q = o.xz + d.xz*t - CE.xz; float w = s*t; q.x += eSky.z; if(eSky.y > .001){ float L = 5.2; q.x = mod(q.x + L*.5, L) - L*.5; }
     float hx = eSky.y > .001 ? 1.5 : 3.3; float k = box2(q, vec2(hx, 1.55), vec2(w)); float gap = eSky.y > .001 ? 0. : (1. - smoothstep(.02, .02 + w*1.2 + .012, abs(abs(q.x) - 1.1)))*exp(-w*9.)*.55; k *= 1. - gap;
@@ -29,7 +30,7 @@ vec3 env(vec3 o, vec3 d, float r){
     float fade = smoothstep(.015, .10, d.y); c = mix(c, eCeil, k*fade); c += eBar*bars*fade;
   }
   float az = abs(d.z); if(az > .02){ // yan duvarlardaki uzun yatay ışıklar (z = ±5.2)
-    float t = (5.2 - o.z*sign(d.z))/az; vec3 q = o + d*t; float w = s*t; float k = smoothstep(.34 + w, .34 - w, abs(q.y - 2.05))*smoothstep(6.4 + w, 6.4 - w, abs(q.x - 2.3))*(.34/(.34 + w*.45)); float sd = d.z > 0. ? 1. : .82; c = mix(c, eBar2, k*sd*smoothstep(.02, .25, az)*(eSky.y > .001 ? .35 + .65*step(.38, fract((q.x + eSky.z)/2.6)) : 1.)); }
+    float t = max(5.2 - o.z*sign(d.z), .2)/az; vec3 q = o + d*t; float w = s*t; float k = smoothstep(.34 + w, .34 - w, abs(q.y - 2.05))*smoothstep(6.4 + w, 6.4 - w, abs(q.x - 2.3))*(.34/(.34 + w*.45)); float sd = d.z > 0. ? 1. : .82; c = mix(c, eBar2, k*sd*smoothstep(.02, .25, az)*(eSky.y > .001 ? .35 + .65*step(.38, fract((q.x + eSky.z)/2.6)) : 1.)); }
   if(d.y < 0.){ float t = o.y/max(-d.y, .004); vec2 q = o.xz + d.xz*t; vec3 f = floorCol(q, t); c = mix(c, f, smoothstep(0., .06 + r*.5, -d.y)*exp(-max(0., length(q - vec2(2.3, 0.)) - 6.)*.12)); }
   return c;
 }`;
@@ -76,18 +77,27 @@ vec3 cabin(vec3 o, vec3 d, float r, vec3 E){
   if(d.x < -.02){ float t = (1.62 - (o.y - 1.13)*.0 - o.x); vec3 pn = normalize(vec3(-.52, .854, 0.)); float dn = dot(d, pn); if(dn > .02){ float tt = dot(vec3(1.50, 1.345, 0.) - o, pn)/dn; vec3 q = o + d*tt; float w = s*tt + .004; float hw = mix(.68, .55, sat((q.y - 1.10)/.45)); k = max(k, smoothstep(1.10 - w, 1.10 + w, q.y)*smoothstep(1.555 + w, 1.555 - w, q.y)*smoothstep(hw + w, hw - w, abs(q.z))*cGl.x*step(0., tt)); } }
   if(d.y > .05){ float t = (1.600 - o.y)/d.y; vec3 q = o + d*t; float w = s*t + .004; float p = box2(vec2(q.x - 2.62, q.z), vec2(.60, .40), vec2(w)); k = max(k, p*cGl.w*step(0., t)); base += cAmb*.15; }
   if(d.x > .05){ float t = (4.32 - o.x)/d.x; vec3 q = o + d*t; k = max(k, box2(vec2(q.z, q.y - 1.38), vec2(.50, .13), vec2(s*t + .004))*cGl.z); }
-  return k > .002 ? mix(base, env(o, d, max(r, .05)), k) : base;
+  if(k <= .002) return base; vec3 w = env(o, d, max(r, .05)); w /= 1. + .55*max(w.r, max(w.g, w.b)); return mix(base, w, k);
 }`;
 
 export const FS_CAR = COMMON + ENV + LIGHT + `
 #ifdef CABIN
 ${CABIN}
 #endif
-uniform vec4 uPaint; // x: metalik pul, y: pul boyu
+#ifdef CABIN
+const float uOut = 0.; uniform float uCab; // dışarıdan bakarken açık kapı ve bagajın içini aydınlat
+#else
+const float uOut = 1.; // dış parça: içeriden bakınca göz içeriye alıştığı için dışarısı kısılır
+#endif
+uniform vec4 uPaint; uniform float uBg; // x: metalik pul, y: pul boyu
 vec2 cellUV(vec2 u){ return u; }
 void main(){
   vec3 V = cam - vW; float dist = length(V); V /= dist; bool front = gl_FrontFacing == (uFlip > 0.); vec3 N = normalize(vN); if(!front) N = -N; if(dot(N, V) < 0.) N = normalize(N - V*(dot(N, V) - .02));
-  vec3 Ng = N; vec3 base = m0.rgb;  float rough = m0.a, metal = m1.x, coat = m1.y, F0 = m1.z, sheen = m1.w; vec3 E = front ? vE : vE*.45; float ao = front ? vD.w : vD.w*.5; int sp = int(m2.w + .5); vec3 emi = mE.rgb; float alpha = 1.;
+  vec3 Ng = N; vec3 base = m0.rgb;  float rough = m0.a, metal = m1.x, coat = m1.y, F0 = m1.z, sheen = m1.w; vec3 E = front ? vE : vE*mix(.45, .07, uIn*uOut); float ao = front ? vD.w : vD.w*.5;
+#ifdef REFL
+  if(!front){ E *= .12; ao *= .1; } // yansımada parçaların iç yüzü karanlık kalsın
+#endif
+  int sp = int(m2.w + .5); vec3 emi = mE.rgb; float alpha = 1.;
   vec3 fx = dFdx(vO), fy = dFdy(vO); gGeo = normalize(cross(fx, fy) + 1e-12); mat3 J; // nesne → dünya: türev çerçevesi
   float px = max(length(fx), length(fy));
   if(m2.x > -.5){ vec3 dn; vec4 t = tri3(m2.x, m2.y, dn); float k = m2.z*exp(-px*m2.y*1.2);
@@ -127,9 +137,12 @@ void main(){
       col = col*(1. - F*coat) + e2*F*coat; }
   }
   if(mE.a < .999){ emi *= smoothstep(mE.a + .04, mE.a - .04, abs(vO.z)/.95); } // sıralı yanma: içten dışa
-  col += emi; oC = vec4(col*alpha, alpha);
+#ifdef CABIN
+  col *= uCab;
+#endif
+  col *= mix(1., uBg, uOut); col += emi; oC = vec4(col*alpha, alpha);
 #ifdef REFL
-  oC = vec4(col, sat(vW.y*.5)); // zemin yansıması: yükseklik
+  oC = vec4(col, 1.); // zemin yansıması: alfa = örtme
 #endif
 }`;
 
@@ -141,7 +154,4 @@ void main(){
   float nv = max(dot(N, V), .001), F = .04 + .96*pow(1. - nv, 5.); vec3 R = reflect(-V, N); int k = int(vId.x + .5) - G0; vec4 T = gT[k]; if(k == 1 && (vId.y < .5 || vId.y > 3.5)) T.a *= .42; vec3 e; float ins = uIn; vec3 col = vec3(0.);
   if(k == 6) e = cabin(vW, R, .06, vE); else if(front || k == 3 || k == 4) e = env(vW, R, .015)*specO(nv, max(vD.w, .5), .03); else e = cabin(vW, R, .03, vE*.4);
   float A = 1. - T.a*(1. - F)*mix(1., nv > 0. ? 1. : 0., 0.); col = e*F*(k == 6 ? .55 : 1.) + T.rgb*vE*(1. - T.a)*.05; oC = vec4(col, A);
-#ifdef REFL
-  oC = vec4(col, sat(vW.y*.5));
-#endif
 }`;

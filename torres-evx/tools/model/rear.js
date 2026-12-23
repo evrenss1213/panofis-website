@@ -37,7 +37,7 @@ export function rear(G, X, Q = 1) {
   // ---- ön cam
   const ws = cat([[0, -0.012], [0.3, -0.010], [0.6, 0.004], [0.725, 0.040]], X.ws.map((p) => [p[0] - 0.003, p[1]]), X.rfF.map((p) => [p[0], p[1] - 0.004])); X.wsO = ws;
   panel(G, UP, 'W', ws, [], { h: 0.05, hb: 0.03, lev: -0.0008, mat: M.gWind, bone: 0, seam: [SE], hem: [[0.001, 0.0003], [0.005, 0.0004]] });
-  const vis = cat([[0, 0.092], [0.45, 0.094], [0.655, 0.105]], smooth([[0.664, 0.14], [0.640, 0.28], [0.602, 0.42], [0.560, 0.55], [0.528, 0.650]], 0.03), [[0.30, 0.672], [0.145, 0.676], [0.105, 0.590], [0, 0.590]]);
+  const vis = cat([[0, 0.092], [0.45, 0.094], [0.655, 0.105]], smooth([[0.664, 0.14], [0.640, 0.28], [0.602, 0.42], [0.560, 0.55], [0.528, 0.650]], 0.03), [[0.30, 0.680], [0.112, 0.684], [0.082, 0.612], [0, 0.612]]);
   panel(G, UP, 'W', inset(ws, 0.0005).map((p) => [Math.max(0, p[0]), p[1]]), [], { h: 0.03, hb: 0.02, lev: -0.0065, mat: M.felt, bone: 0, seam: [SE], pred: (u, v) => !inside(vis, u, v), lines: [{ p: vis, c: false }], ao: 0.5 });
   // ---- cam tavan
   const topv = CH.P.inv(2, 2, 0)[1], mid = [[1.0, topv], [5, topv]];
@@ -54,8 +54,12 @@ export function rear(G, X, Q = 1) {
     sweep(G, top, (t) => { const w = wd(t), q = 0.0046; return rounded([[w, -q, 0.002], [w * 0.96, q * 0.4, 0.002], [w * 0.6, q, 0.003], [-w * 0.6, q, 0.003], [-w * 0.96, q * 0.4, 0.002], [-w, -q, 0.002]], 0, 0.002); }, { mat: M.satin, bone: K.hood, grp: K.hood }, { up: [0, 1, 0] });
     for (const t of [0.30, 0.86]) { const p = top[Math.round(t * n)], b = S.lift('T', p[0], p[2]); box(G, frame([p[0], (p[1] + b[1]) / 2 - 0.004, p[2]], v3.sub(top[Math.min(n, Math.round(t * n) + 2)], p), [0, 1, 0]), t < 0.5 ? 0.034 : 0.016, (p[1] - b[1]) / 2 + 0.002, 0.012, 0.003, { mat: M.plastic, bone: K.hood, grp: K.hood }); } }
   // ---- plaka lambaları ve kapak alt kenar gölgesi
+  // bagaj aydınlatması: iki yan döşemede, tavan ışıklarıyla birlikte yanar
+  for (const s of [-1, 1]) { const F = frame([3.905, 0.905, 0.5120 * s], [-s, 0, 0], [0, 1, 0]); plate(G, F, rect(-0.046, -0.022, 0.046, 0.022, 0.007), -0.002, 0.0020, 0.001, { mat: M.gloss, bone: 0, ao: 1 }); plate(G, F, rect(-0.040, -0.016, 0.040, 0.016, 0.005), 0, 0.0034, 0.001, { mat: M.bulb, bone: 0, grp: 20, ao: 1 }); }
   for (const z of [0.13]) { const c = X.GS.lift('GW', z, 0.9365); box(G, frame([c[0] - 0.012, 0.938, z], [1, 0, 0]), 0.012, 0.004, 0.022, 0.002, { mat: M.bulb, bone: g, grp: g }); }
   // ---- alt gövde
+  // köşe tavaları: tampon altından bakınca (ve zemin yansımasında) içerisi görünmesin
+  for (const [y, zi, l] of [[0.236, 0.36, [[0.16, 0.450], [0.20, 0.482], [0.25, 0.558], [0.30, 0.630], [0.35, 0.696], [0.40, 0.750], [0.45, 0.785], [0.52, 0.825]]], [0.346, 0.38, [[4.05, 0.850], [4.15, 0.842], [4.25, 0.842], [4.30, 0.828], [4.35, 0.806], [4.40, 0.786], [4.45, 0.760], [4.50, 0.728], [4.55, 0.690], [4.60, 0.600], [4.65, 0.480]]]]) G.grid(l.length - 1, 2, (a, b) => { const q = l[Math.round(a * (l.length - 1))]; return [[q[0], y, lerp(zi, q[1], b)], q[0], b]; }, { mat: M.under, bone: 0, ao: 0.25 }, false, false);
   const u = { mat: M.under, bone: 0, ao: 0.25 }; box(G, frame([2.28, 0.214, 0.0], [1, 0, 0]), 0.95, 0.040, 0.70, 0.02, { ...u }, { skip: 'z-' }); box(G, frame([0.62, 0.245, 0], [1, 0.05, 0]), 0.46, 0.012, 0.42, 0.01, u); box(G, frame([3.86, 0.330, 0], [1, 0.03, 0]), 0.64, 0.012, 0.45, 0.01, u); box(G, frame([0.95, 0.50, 0], [1, 0, 0]), 0.36, 0.25, 0.50, 0.03, u); box(G, frame([3.62, 0.46, 0], [1, 0, 0]), 0.36, 0.20, 0.50, 0.03, u);
   G.mirror(m0);
   // ---- tek parçalar: arka

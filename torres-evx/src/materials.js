@@ -36,7 +36,7 @@ export const PAINTS = [
 ];
 // İç döşeme renkleri
 export const TRIMS = [
-  { id: 'siyah', ad: 'Siyah', leather: '#242526', knit: '#262728', leather2: '#a9a8a4', felt: '#8f8c87', stitch: '#b06a48', carpet: '#1e1f20' },
+  { id: 'siyah', ad: 'Siyah', leather: '#242526', knit: '#262728', leather2: '#5b5d60', felt: '#8f8c87', stitch: '#b06a48', carpet: '#1e1f20' },
   { id: 'gri', ad: 'Gri çift ton', leather: '#a19e99', knit: '#8d8a86', leather2: '#b3b1ac', felt: '#a5a29d', stitch: '#e3e0da', carpet: '#2a2a2b' },
-  { id: 'kahve', ad: 'Kahverengi', leather: '#5e3b29', knit: '#54352a', leather2: '#a9a8a4', felt: '#8f8c87', stitch: '#d29a6d', carpet: '#1f1d1c' },
+  { id: 'kahve', ad: 'Kahverengi', leather: '#5e3b29', knit: '#54352a', leather2: '#625c56', felt: '#8f8c87', stitch: '#d29a6d', carpet: '#1f1d1c' },
 ];

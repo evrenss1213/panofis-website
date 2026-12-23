@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Torres EVX 2027 dijital galeri</title>
+<meta name="claude:search" content="KGM Torres EVX 2027 için üç boyutlu, dokunmatik galeri. Araba 360 derece döner, kapıları, bagajı ve kaputu açılır, içine oturulur, çalıştırılır ve sürülür. Renkler, jantlar, ekranlar, sesler ve kaynaklı teknik bilgiler içerir. Bağımsız bir çalışmadır, KGM'nin resmî sitesi değildir.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="themeC" content="#0b0c0e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body data-scene="gece" data-tab="dis">
+
+<div id="stage"><canvas id="c" tabindex="0" role="img" aria-label="Torres EVX 2027 üç boyutlu modeli. Ok tuşlarıyla çevir, artı ve eksiyle yaklaş."></canvas><div id="spots"></div></div>
+
+<header id="bar">
+  <div class="brand"><h1>Torres EVX</h1><p id="sub">2027</p></div>
+  <div class="tools">
+    <button type="button" class="ico" id="bSahne" aria-label="Işık: gece"></button>
+    <button type="button" class="ico" id="bFoto" aria-label="4K fotoğraf çek"></button>
+    <button type="button" class="ico" id="bSes" aria-label="Ses açık" aria-pressed="true"></button>
+  </div>
+</header>
+
+<div id="hud" hidden>
+  <p class="spd"><b id="hNum">0</b><span>km/sa</span></p>
+  <div class="pow"><i id="hBar"></i></div>
+  <p class="kw"><span id="hKw">0 kW</span><span id="hT"></span></p>
+</div>
+
+<p id="toast" role="status" aria-live="polite"></p>
+<button type="button" id="bBack" hidden>Tüm araba</button>
+<button type="button" id="bStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v7M7.3 6.9a7 7 0 1 0 9.4 0"/></svg><span>Çalıştır</span></button>
+
+<section id="dock" aria-label="Kontroller">
+  <div class="row" id="rowA"></div>
+  <div class="row b" id="rowB"></div>
+  <nav id="tabs" aria-label="Bölümler">
+    <button type="button" data-t="dis">Dış</button><button type="button" data-t="ic">İç</button><button type="button" data-t="surus">Sürüş</button><button type="button" data-t="teknik">Teknik</button>
+  </nav>
+</section>
+
+<article id="tek" hidden tabindex="-1" aria-label="Teknik bilgiler">
+  <div class="in">
+    <h2>Torres EVX 2027</h2>
+    <p class="lead">Beş kişilik, önden çekişli, tamamen elektrikli SUV. 2027 model yılında bataryası büyüdü, kabini baştan yenilendi ve klimaya gerçek düğmeler geri geldi.</p>
+
+    <dl class="big">
+      <div><dt>Menzil, WLTP karma</dt><dd>503 <small>km</small></dd></div>
+      <div><dt>Batarya, LFP</dt><dd>80,6 <small>kWh</small></dd></div>
+      <div><dt>Güç</dt><dd>207 <small>PS</small></dd></div>
+      <div><dt>%10’dan %80’e, DC</dt><dd>36 <small>dakika</small></dd></div>
+    </dl>
+
+    <h3>Ölçüler</h3>
+    <figure class="draw">
+      <svg viewBox="0 0 1000 470" role="img" aria-label="Yandan ölçüler: uzunluk 4.715, yükseklik 1.725, dingil mesafesi 2.680 milimetre">
+        <image href="img/yan.webp" x="60" y="46" width="860" height="330"/>
+        <g class="ln"><path d="M73 420H907M73 408V432M907 408V432M239 446H713"/><path d="M239 372V456M713 372V456" class="th"/><path d="M948 68V371M936 68H960M936 371H960"/></g>
+        <g class="tx"><text x="800" y="408" text-anchor="middle">4.715 mm</text><text x="476" y="438" text-anchor="middle">2.680 mm</text><text x="976" y="222" text-anchor="middle" transform="rotate(90 976 222)">1.725 mm</text></g>
+      </svg>
+    </figure>
+    <dl class="tab">
+      <div><dt>Uzunluk</dt><dd>4.715 mm</dd></div><div><dt>Genişlik (aynalar hariç)</dt><dd>1.890 mm</dd></div><div><dt>Yükseklik</dt><dd>1.725 mm</dd></div><div><dt>Dingil mesafesi</dt><dd>2.680 mm</dd></div>
+      <div><dt>Yerden yükseklik, boş</dt><dd>169 mm</dd></div><div><dt>Dönüş çapı</dt><dd>10,8 m</dd></div><div><dt>Boş ağırlık<sup>1</sup></dt><dd>1.950 kg</dd></div><div><dt>Lastik, 18 inç</dt><dd>225/60 R18</dd></div>
+      <div><dt>Bagaj<sup>2</sup></dt><dd>839 litre</dd></div><div><dt>Bagaj, arka koltuk yatık<sup>2</sup></dt><dd>1.662 litre</dd></div>
+    </dl>
+
+    <h3>Motor ve sürüş</h3>
+    <dl class="tab">
+      <div><dt>Çekiş</dt><dd>Önden, tek motor</dd></div><div><dt>En yüksek güç</dt><dd>152,2 kW (207 PS)</dd></div><div><dt>Tork</dt><dd>339 Nm</dd></div><div><dt>0–100 km/sa<sup>3</sup></dt><dd>8,11 saniye</dd></div><div><dt>Römork, frenli / frensiz<sup>1</sup></dt><dd>1.500 / 500 kg</dd></div>
+    </dl>
+
+    <h3>Batarya ve şarj</h3>
+    <dl class="tab">
+      <div><dt>Kapasite</dt><dd>80,6 kWh <span class="was">önceki 73,4</span></dd></div><div><dt>Kimya</dt><dd>LFP (lityum demir fosfat)</dd></div><div><dt>DC hızlı şarj</dt><dd>En çok 120 kW</dd></div><div><dt>AC şarj</dt><dd>En çok 11 kW</dd></div><div><dt>Batarya garantisi</dt><dd>10 yıl / 1.000.000 km</dd></div>
+    </dl>
+    <form class="calc" id="calc" aria-label="Şarj hesabı">
+      <p class="h">Ne kadar sürer?</p>
+      <label for="cFrom">Şu anki doluluk: <output id="cFromO">%20</output></label><input type="range" id="cFrom" min="0" max="95" step="5" value="20">
+      <label for="cTo">Hedef: <output id="cToO">%80</output></label><input type="range" id="cTo" min="5" max="100" step="5" value="80">
+      <p class="res" id="cRes"></p>
+      <p class="note">Yaklaşık hesap. AC için 11 kW ve %8 kayıp, DC için yayımlanan 36 dakikaya uydurulmuş bir güç eğrisi kullanılır. Soğuk hava ve istasyon süreyi uzatır.</p>
+    </form>
+
+    <h3>Türkiye’de satılan sürüm</h3>
+    <p>Bayi listesinde tek sürüm var: 4x2, panoramik cam tavan, telematik ve uzaktan erişim. Aralık 2026 liste fiyatı <b>2.474.830 TL</b>. Fiyat her ay değişebilir, satın almadan önce bayiye sor.</p>
+    <ul class="cols" id="cols"></ul>
+
+    <h3>2027’de ne değişti?</h3>
+    <ul class="list">
+      <li>Batarya 73,4 kWh’den 80,6 kWh’ye, WLTP menzili 503 km’ye çıktı.</li>
+      <li>Klima için döner ve basmalı gerçek düğmeler geldi.</li>
+      <li>Direksiyon iki kollu, üstü ve altı düzleştirilmiş yeni bir tasarım.</li>
+      <li>Vites artık orta konsolda kısa bir elektronik kol.</li>
+      <li>Yan yana iki telefonluk kablosuz şarj alanı var.</li>
+      <li>Apple CarPlay ve Android Auto kablosuz çalışıyor.</li>
+      <li>12,3 inçlik iki ekran tek camın altında birleşiyor.</li>
+    </ul>
+
+    <h3>Bu site hakkında</h3>
+    <p>Bağımsız bir çalışmadır, KGM’nin veya bayilerinin resmî sitesi değildir ve onlarla bağlantısı yoktur. KGM ve Torres adları sahiplerine aittir.</p>
+    <p>Üç boyutlu araba, fotoğraflara ve yayımlanan ölçülere bakılarak kodla modellendi. Biçimler çok yakın ama fabrika verisi değildir; küçük parçalar gerçeğinden farklı olabilir. Sesler de kayıt değil, bu site için üretildi. Sürüş bir gösterimdir ve 130 km/sa ile sınırlıdır.</p>
+
+    <h3>Notlar ve kaynaklar</h3>
+    <ol class="notes">
+      <li>Avustralya pazarı verisi.</li>
+      <li>En sık verilen değerler. Ölçüm yöntemine göre kaynaklar ayrılıyor: Avustralya kaynağı 465–703 litre yazıyor.</li>
+      <li>73,4 kWh bataryalı sürüm için yayımlanan değer.</li>
+    </ol>
+    <p class="note">Veriler 22 Aralık 2026’da derlendi.</p>
+    <ul class="src">
+      <li><a href="https://autopedya.com.tr/fiyat/kg-mobility/torres-evx" target="_blank" rel="noopener">Autopedya: Torres EVX fiyatları</a></li>
+      <li><a href="https://elektrikliturkiye.com/kgm-torres-evx/" target="_blank" rel="noopener">Elektrikli Türkiye: KGM Torres EVX</a></li>
+      <li><a href="https://www.sifiraracal.com/kgm-ssangyong-modelleri/torres-evx-ozellikleri/standart-4x2-panoramik-cam-tavanli-telematik-uzaktan-erisim" target="_blank" rel="noopener">Sıfır Araç Al: donanım ve renkler</a></li>
+      <li><a href="https://carnold.nl/en/kgm-vernieuwt-torres-evx-ruim-500-km-bereik-en-echte-knoppen/" target="_blank" rel="noopener">Carnold: yenilenen Torres EVX, 500 km üstü menzil</a></li>
+      <li><a href="https://www.autozine.nl/kgm/torres/nieuws/kgm-start-verkoop-vernieuwde-torres-evx" target="_blank" rel="noopener">AutoZine: yenilenen Torres EVX satışta</a></li>
+      <li><a href="https://web.getcha.kr/blog/new-model-year-kgm-torres-evx-3306" target="_blank" rel="noopener">Getcha: 2027 Torres EVX (Korece)</a></li>
+      <li><a href="https://www.carsguide.com.au/kgm/torres-evx/car-dimensions/2026" target="_blank" rel="noopener">CarsGuide: ölçüler ve ağırlık</a></li>
+      <li><a href="https://www.carexpert.com.au/kgm/torres/2026/evx/handling-and-mechanics" target="_blank" rel="noopener">CarExpert: mekanik bilgiler</a></li>
+      <li><a href="https://insideevs.com/news/660819/kg-mobility-ssangyong-torres-evx-specs/" target="_blank" rel="noopener">InsideEVs: Torres EVX verileri</a></li>
+      <li><a href="https://www.auto-data.net/en/kgm-torres-evx-73.4-kwh-207hp-electric-52999" target="_blank" rel="noopener">Auto-Data: 73,4 kWh sürümü</a></li>
+    </ul>
+    <footer><p>Torres EVX 2027 dijital galeri. Bağımsız ve resmî olmayan çalışma. Üç boyut için <a href="vendor/three-LICENSE.txt" target="_blank" rel="noopener">three.js</a> (MIT) kullanıldı.</p></footer>
+  </div>
+</article>
+
+<section id="intro" aria-label="Karşılama">
+  <div class="box">
+    <p class="t">Torres EVX</p>
+    <p id="introText">Araba hazırlanıyor.</p>
+    <div id="load"><div class="lb"><i id="loadBar"></i></div><span id="loadPct">%0</span></div>
+    <button type="button" id="bOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="8.5" rx="2"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 6.7-1.4"/></svg>Kilidi aç</button>
+    <button type="button" id="bTekOnly" hidden>Teknik bilgileri aç</button>
+    <p class="fine">2027 model yılı. Bağımsız çalışma, resmî site değildir.</p>
+  </div>
+</section>
+
+<dialog id="foto" aria-label="4K fotoğraf"><img id="fotoImg" alt="Arabanın bu açıdan 4K fotoğrafı" hidden><p id="fotoP"></p><button type="button" id="fotoX">Kapat</button></dialog>
+
+<script type="module" src="src/main.js"></script>
+<script type="module" src="src/teknik.js"></script>
+</body>
+</html>

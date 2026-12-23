@@ -53,6 +53,8 @@ export class Car {
   stopEngine() { if (!this.power) return; if (this.v > 0.6) { this.say('Önce aracı durdurun.'); this.A.play('no'); return; } this.gear = 'P'; this.power = 0; this.gas = 0; this.tl = this.tr = false; this.A.motor(false); this.A.play('button'); this.after(0.1, () => this.A.play('stop')); this.to('boot', 0, 0.7, 'lin'); this.on('kontak'); }
   power_() { this.power ? this.stopEngine() : this.startEngine(); }
   setGear(g) { if (g === this.gear) return; if (this.power !== 2) { this.say('Önce aracı çalıştırın.'); this.A.play('no'); return; } if (g !== 'N' && this.v > 1 && g !== (this.dir < 0 ? 'R' : 'D')) { this.say('Vites için önce durun.'); this.A.play('no'); return; } if (g !== 'P' && this.anyOpen()) { this.closeAll(); this.say('Kapılar kapatılıyor.'); } if (this.charging) this.charge(false); this.gear = g; this.dir = g === 'R' ? -1 : 1; this.A.play('gear'); this.A.reverse(g === 'R'); this.on('vites'); }
+  // sürüş bitince: yumuşakça dur, P'ye al
+  halt() { this.gas = 0; this.steerT = 0; if (this.v > 0.05) this.halting = true; else if (this.gear !== 'P') { this.gear = 'P'; this.A.reverse(false); } this.on('vites'); }
   wiperNext() { this.wiper = (this.wiper + 1) % 3; if (this.wiper) this.wt = 0; this.A.play('stalk'); this.on('silecek'); }
   horn(v) { if (v === undefined) { this.A.play('horn'); return; } this.A.horn(v); }
   // --- şarj
@@ -65,10 +67,11 @@ export class Car {
     this.time += dt; let ch = false; if (this.ev.length) { const now = this.ev.filter((e) => e.t <= this.time); if (now.length) { this.ev = this.ev.filter((e) => e.t > this.time); for (const e of now) e.f(); ch = true; } }
     for (const k in this.T) { const a = this.T[k]; a.t += dt; const u = Math.min(1, a.t / a.d); a.c[k] = a.a + (a.b - a.a) * a.e(u); if (u >= 1) { a.c[k] = a.b; if (this.T[k] === a) delete this.T[k]; a.done?.(); } ch = true; }
     const p = this.p, E = this.E, night = this.night, near = (k, v, r) => { const d = v - this[k]; if (Math.abs(d) < 0.002) { if (this[k] !== v) { this[k] = v; ch = true; } } else { this[k] += d * Math.min(1, dt * r); ch = true; } };
+    if (this.halting) { this.gas = 0; this.brake = 0.7; if (this.v < 0.05) { this.halting = false; this.brake = 0; this.v = 0; this.gear = 'P'; this.A.reverse(false); this.on('vites'); } }
     // sürüş
     const drv = this.power === 2 && (this.gear === 'D' || this.gear === 'R'), gas = drv ? this.gas : 0; let a = 0, F = 0;
     if (this.v > 0 || gas > 0) {
-      const eco = [0.72, 0.88, 1][this.mode], lim = this.gear === 'R' ? 20 / 3.6 : CAP; F = gas * eco > 0.01 && this.v < lim ? Math.min(MASS * 4.12, PMAX / Math.max(1, this.v)) * gas ** 1.25 * (gas > 0.97 ? 1 : eco) : 0; const drag = 0.5 * 1.2 * 0.83 * this.v * this.v + (this.v > 0.05 ? 0.011 * MASS * G : 0); let reg = 0; if (gas < 0.02 && this.gear !== 'N') reg = [0, 0.5, 0.95, 1.6][this.regen] * MASS * clamp(this.v / 3); const br = this.brake * 7.8 * MASS; a = (F - drag - reg - br) / MASS; if (this.gear === 'P') a = -8;
+      const eco = [0.72, 0.88, 1][this.mode], lim = this.gear === 'R' ? 20 / 3.6 : CAP; F = gas * eco > 0.01 && this.v < lim ? Math.min(MASS * 4.32, PMAX / Math.max(1, this.v)) * gas ** 1.25 * (gas > 0.97 ? 1 : eco) : 0; const drag = 0.5 * 1.2 * 0.83 * this.v * this.v + (this.v > 0.05 ? 0.011 * MASS * G : 0); let reg = 0; if (gas < 0.02 && this.gear !== 'N') reg = [0, 0.5, 0.95, 1.6][this.regen] * MASS * clamp(this.v / 3); const br = this.brake * 7.8 * MASS; a = (F - drag - reg - br) / MASS; if (this.gear === 'P') a = -8;
       this.v = Math.max(0, this.v + a * dt); if (this.v < 0.06 && gas < 0.02) this.v = 0; this.pw = F > 0 ? F * this.v / 0.9 / 152200 : -Math.min(1, (reg + Math.min(br, 3 * MASS)) * this.v * 0.75 / 70000); const s = this.v * dt; this.trip += s / 1000; this.soc = clamp(this.soc - this.pw * (this.pw > 0 ? 152.2 : 70) * dt / 3600 / 80.6, 0.02, 1); const w = this.dir < 0 ? -s / R : s / R; for (const k of ['wFL', 'wFR', 'wRL', 'wRR']) p[k] = (p[k] + w) % (Math.PI * 2); this.flow += s * (this.dir < 0 ? -1 : 1); ch = true;
     } else if (this.pw) { this.pw = 0; ch = true; }
     this.acc += (a - this.acc) * Math.min(1, dt * 9); if (this.v === 0 && Math.abs(this.acc) < 0.02) this.acc = 0;
@@ -82,7 +85,7 @@ export class Car {
     if (this.flash) { this.ft += dt; const c = this.ft % 0.5; L = Rr = c < 0.25 ? 1 : 0; if (this.ft > this.flash * 0.5) this.flash = 0; ch = true; } this.blink = (this.bt % 0.74) < 0.37;
     if (this.wel > 0) { this.wel -= dt; if (this.wel <= 0) ch = true; } if (this.charging) { this.soc = Math.min(1, this.soc + this.kwNow() / 80.6 / 3600 * dt * 90); if (this.soc >= 1) this.charge(false); ch = true; }
     // ışık düzeyleri
-    const lit = this.power > 0 || this.wel > 0; near('drl', this.lights >= 1 && (lit || this.lights >= 2 || this.showDrl) ? 1 : 0, 9); near('low', this.lights >= 2 ? 1 : 0, 12); near('high', this.lights >= 3 ? 1 : 0, 14); near('tail', this.lights >= 2 || (this.lights >= 1 && lit) || this.showDrl ? 1 : 0, 9); near('stop', this.brake > 0.02 || (this.power && this.acc < -1.2 && this.v > 0.5) ? 1 : 0, 26); near('scr', this.boot > 0.1 ? 1 : 0, 6);
+    const lit = this.power > 0 || this.wel > 0; near('drl', this.lights >= 1 && (lit || this.lights >= 2 || this.showDrl) ? 1 : 0, 9); near('low', this.lights >= 2 ? 1 : 0, 12); near('high', this.lights >= 3 ? 1 : 0, 14); near('tail', this.lights >= 2 || (this.lights >= 1 && lit) ? 1 : 0, 9); near('stop', this.brake > 0.02 || (this.power && this.acc < -1.2 && this.v > 0.5) ? 1 : 0, 26); near('scr', this.boot > 0.1 ? 1 : 0, 6);
     const door = this.autoDome && (this.anyOpen()) ? 1 : 0; near('domeL', this.dome || door ? 1 : 0, 4.5); near('ambL', this.ambOn && (this.power || this.wel > 0 || door || this.showAmb) ? 1 : 0, 3); const tc = lin(AMBS[this.amb][0]); for (let i = 0; i < 3; i++) { const d = tc[i] - this.ambC[i]; if (Math.abs(d) > 0.004) { this.ambC[i] += d * Math.min(1, dt * 6); ch = true; } }
     if (ch || this.L_ !== L || this.R_ !== Rr) { this.L_ = L; this.R_ = Rr; this.apply(L, Rr); ch = true; } return ch;
   }

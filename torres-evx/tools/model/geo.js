@@ -88,15 +88,17 @@ export function panel(G, d, ch, outer, holes, o) {
       const q = C.inv(...v3.mad(P0[i], B[i], gap)); pos[c[i]] = L(q[0], q[1]); nor[c[i]] = d.normal(...pos[c[i]]); m.uv[c[i] * 2] = q[0]; m.uv[c[i] * 2 + 1] = q[1]; }
     ch3.push({ c, B, S });
   }
-  const b = G.n, uv = o.uv || ((u, v) => [u, v]); for (let i = 0; i < n; i++) { const t = uv(m.uv[i * 2], m.uv[i * 2 + 1], pos[i]); G.vert(pos[i], dirs > 0 ? nor[i] : v3.mul(nor[i], -1), t[0], t[1], o, o.ao ?? 1, o.ao2 ?? o.ao ?? 1); }
+  // yüzeyin kırıldığı yerde (basamak, keskin kenar) hesaplanan yön yanlış çıkar: görünüş için çevredeki düzgün üçgenlerin yönü kullanılır
+  const nS = nor.slice(); { const g = Array.from({ length: n }, () => [0, 0, 0]); for (let i = 0; i < m.tri.length; i += 3) { const [a, b, c] = [m.tri[i], m.tri[i + 1], m.tri[i + 2]], e0 = v3.sub(pos[b], pos[a]), e1 = v3.sub(pos[c], pos[a]), x = v3.mul(v3.cross(e0, e1), sg), L2 = Math.max(v3.dot(e0, e0), v3.dot(e1, e1), v3.dot(v3.sub(e1, e0), v3.sub(e1, e0))); if (v3.len(x) < 0.12 * L2) continue; for (const q of [a, b, c]) for (let k = 0; k < 3; k++) g[q][k] += x[k]; } for (let i = 0; i < n; i++) { const l = v3.len(g[i]); if (l > 1e-10 && v3.dot(nor[i], g[i]) / l < 0.86) nS[i] = v3.mul(g[i], 1 / l); } }
+  const b = G.n, uv = o.uv || ((u, v) => [u, v]); for (let i = 0; i < n; i++) { const t = uv(m.uv[i * 2], m.uv[i * 2 + 1], pos[i]); G.vert(pos[i], dirs > 0 ? nS[i] : v3.mul(nS[i], -1), t[0], t[1], o, o.ao ?? 1, o.ao2 ?? o.ao ?? 1); }
   const fl = sg * dirs < 0; for (let i = 0; i < m.tri.length; i += 3) fl ? G.tri(b + m.tri[i], b + m.tri[i + 2], b + m.tri[i + 1], o.mat) : G.tri(b + m.tri[i], b + m.tri[i + 1], b + m.tri[i + 2], o.mat);
   // kenar kıvrımı
   if (hem.length) for (const { c, B, S } of ch3) {
-    const k = c.length; let base = c.map((i) => pos[i]); const n0 = c.map((i) => nor[i]);
+    const k = c.length; let base = c.map((i) => pos[i]); const n0 = c.map((i) => nor[i]), nT = c.map((i) => nS[i]);
     let prev = base, pa = [1, 1], first = true;
     for (const [dep, ins, a1 = 0.7, a2 = 0.12, mt] of hem) {
       const cur = base.map((p, i) => v3.mad(v3.mad(p, n0[i], -dep * dirs), B[i], ins)), q = G.n, oo = mt !== undefined ? { ...o, mat: mt } : o;
-      for (let i = 0; i <= k; i++) { const j = i % k, t = v3.sub(cur[(j + 1) % k], cur[(j + k - 1) % k]); let nn = v3.norm(v3.mul(v3.cross(t, v3.sub(cur[j], prev[j])), sg)); if (!(v3.len(nn) > 0.5)) nn = v3.mul(B[j], -1); const top = first ? (dirs > 0 ? n0[j] : v3.mul(n0[j], -1)) : nn; G.vert(prev[j], top, m.uv[c[j] * 2], m.uv[c[j] * 2 + 1], oo, pa[0], pa[1]); G.vert(cur[j], nn, m.uv[c[j] * 2], m.uv[c[j] * 2 + 1] + dep, oo, a1, a2); }
+      for (let i = 0; i <= k; i++) { const j = i % k, t = v3.sub(cur[(j + 1) % k], cur[(j + k - 1) % k]); let nn = v3.norm(v3.mul(v3.cross(t, v3.sub(cur[j], prev[j])), sg)); if (!(v3.len(nn) > 0.5)) nn = v3.mul(B[j], -1); const top = first ? (dirs > 0 ? nT[j] : v3.mul(nT[j], -1)) : nn; G.vert(prev[j], top, m.uv[c[j] * 2], m.uv[c[j] * 2 + 1], oo, pa[0], pa[1]); G.vert(cur[j], nn, m.uv[c[j] * 2], m.uv[c[j] * 2 + 1] + dep, oo, a1, a2); }
       for (let i = 0; i < k; i++) { if (S[i] && S[(i + 1) % k]) continue; const x = q + i * 2; if (sg > 0) { G.tri(x, x + 1, x + 2, oo.mat); G.tri(x + 2, x + 1, x + 3, oo.mat); } else { G.tri(x, x + 2, x + 1, oo.mat); G.tri(x + 2, x + 3, x + 1, oo.mat); } }
       prev = cur; pa = [a1, a2]; first = false;
     }
